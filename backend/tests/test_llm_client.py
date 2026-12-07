@@ -1,6 +1,7 @@
 import pytest
 
 from app.clients.client_factory import create_llm_client
+from app.clients.blablador_client import BlabladorClient
 from app.clients.fhgenie_client import FHGenieClient
 from app.clients.ollama_client import OllamaClient
 from app.clients.openai_client import OpenAIClient
@@ -24,6 +25,16 @@ def test_llm_client_factory_uses_fhgenie_for_fhgenie_url() -> None:
     )
 
     assert isinstance(client, FHGenieClient)
+
+
+def test_llm_client_factory_uses_blablador_for_blablador_url() -> None:
+    client = create_llm_client(
+        url="https://api.blablador.fz-juelich.de/v1",
+        model="alias-fast",
+        secret="secret",
+    )
+
+    assert isinstance(client, BlabladorClient)
 
 
 @pytest.mark.parametrize("url", ["http://localhost:11434", "http://127.0.0.1:11434/api/chat"])

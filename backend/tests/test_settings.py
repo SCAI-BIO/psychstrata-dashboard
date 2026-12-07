@@ -34,11 +34,11 @@ def _reset_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     settings._reset_backend_settings_for_tests()
 
 
-def test_settings_default_to_fhgenie(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_settings_default_to_blablador(monkeypatch: pytest.MonkeyPatch) -> None:
     backend_settings = settings.get_backend_settings()
 
-    assert backend_settings.llm_client_url == "https://fhgenie.fraunhofer.de/v1"
-    assert backend_settings.llm_client_model == "deepseek-ai/DeepSeek-V4.1-Flash"
+    assert backend_settings.llm_client_url == "https://api.blablador.fz-juelich.de/v1"
+    assert backend_settings.llm_client_model == "alias-fast"
     assert backend_settings.llm_client_secret is None
 
 
