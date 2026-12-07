@@ -1,9 +1,9 @@
 import pytest
 
-from app.clients.chat_completions_client import ChatCompletionsClient
+from app.clients.openai_compatible_client import OpenAICompatibleClient
 from app.clients.client_factory import create_llm_client
 from app.clients.ollama_client import OllamaClient
-from app.clients.openai_client import OpenAIClient
+from app.clients.openai_responses_client import OpenAIResponsesClient
 
 
 def test_llm_client_factory_uses_openai_for_default_url() -> None:
@@ -13,7 +13,7 @@ def test_llm_client_factory_uses_openai_for_default_url() -> None:
         secret=None,
     )
 
-    assert isinstance(client, OpenAIClient)
+    assert isinstance(client, OpenAIResponsesClient)
 
 
 @pytest.mark.parametrize(
@@ -28,7 +28,7 @@ def test_llm_client_factory_uses_chat_completions_for_compatible_hosts(
 ) -> None:
     client = create_llm_client(url=url, model=model, secret="test-token")
 
-    assert isinstance(client, ChatCompletionsClient)
+    assert isinstance(client, OpenAICompatibleClient)
     assert client.service_name == name
     assert client.request_timeout == request_timeout
 

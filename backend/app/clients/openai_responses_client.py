@@ -1,7 +1,11 @@
 from .llm_client import LLMClient
 
 
-class OpenAIClient(LLMClient):
+class OpenAIResponsesClient(LLMClient):
+    """OpenAI's own `/responses` endpoint.
+
+    OpenAI-compatible providers use the OpenAICompatibleClient instead.
+    """
     def _build_payload(self, prompt: str) -> dict:
         return {
             "model": self.model,

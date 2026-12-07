@@ -5,7 +5,7 @@ from urllib import error
 
 import pytest
 
-from app.clients.chat_completions_client import ChatCompletionsClient
+from app.clients.openai_compatible_client import OpenAICompatibleClient
 from app.clients.llm_client import LLMClientError
 
 
@@ -37,7 +37,7 @@ def _patch_urlopen(monkeypatch: pytest.MonkeyPatch, handler):
     return captured
 
 
-def _client(**overrides) -> ChatCompletionsClient:
+def _client(**overrides) -> OpenAICompatibleClient:
     settings = {
         "url": "https://api.blablador.fz-juelich.de/v1",
         "model": "alias-fast",
@@ -46,7 +46,7 @@ def _client(**overrides) -> ChatCompletionsClient:
         "request_timeout": 90,
     }
     settings.update(overrides)
-    return ChatCompletionsClient(**settings)
+    return OpenAICompatibleClient(**settings)
 
 
 def test_complete_posts_chat_completions_payload(monkeypatch: pytest.MonkeyPatch) -> None:

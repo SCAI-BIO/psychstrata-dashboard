@@ -1,7 +1,7 @@
 from .llm_client import LLMClient
 
 
-class ChatCompletionsClient(LLMClient):
+class OpenAICompatibleClient(LLMClient):
     """OpenAI-compatible `/chat/completions` provider.
 
     Both FHGenie and Blablador speak this protocol, so the provider name and
