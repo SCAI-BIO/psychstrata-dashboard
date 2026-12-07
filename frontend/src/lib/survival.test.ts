@@ -4,7 +4,7 @@ import {
   CLINICAL_REVIEW_MONTH,
   CURVE_MONTHS,
   buildMockDeepHitCurve,
-  buildMonthlyNonResponseCurve
+  buildMonthlyCumulativeCurve
 } from "./survival";
 
 describe("buildMockDeepHitCurve", () => {
@@ -42,27 +42,38 @@ describe("buildMockDeepHitCurve", () => {
   });
 });
 
-describe("buildMonthlyNonResponseCurve", () => {
+describe("buildMonthlyCumulativeCurve", () => {
   it("emits one point per curve month with the current plan only", () => {
-    const curve = buildMonthlyNonResponseCurve(0.5);
+    const curve = buildMonthlyCumulativeCurve(0.5);
     expect(curve.map((p) => p.month)).toEqual([...CURVE_MONTHS]);
     expect(curve.every((p) => p.simulated === null)).toBe(true);
   });
 
   it("adds a simulated line when a simulated probability is supplied", () => {
-    const curve = buildMonthlyNonResponseCurve(0.5, 0.3);
+    const curve = buildMonthlyCumulativeCurve(0.5, 0.3);
     expect(curve.every((p) => p.simulated !== null)).toBe(true);
     const terminal = curve[curve.length - 1];
     expect(terminal.current).toBeGreaterThan(terminal.simulated as number);
   });
 
   it("starts both plans at zero and rises monotonically", () => {
-    const curve = buildMonthlyNonResponseCurve(0.7, 0.4);
+    const curve = buildMonthlyCumulativeCurve(0.7, 0.4);
     expect(curve[0].current).toBe(0);
     expect(curve[0].simulated).toBe(0);
     for (let i = 1; i < curve.length; i++) {
       expect(curve[i].current as number).toBeGreaterThanOrEqual(curve[i - 1].current as number);
     }
+  });
+
+  it("terminates at the supplied probability for either metric", () => {
+    const nonResponse = buildMonthlyCumulativeCurve(0.68);
+    const response = buildMonthlyCumulativeCurve(0.32);
+    expect(nonResponse[nonResponse.length - 1].current).toBeCloseTo(0.68, 3);
+    expect(response[response.length - 1].current).toBeCloseTo(0.32, 3);
+    // Response is the mirror metric: a better plan must plot higher.
+    expect(response[response.length - 1].current as number).toBeLessThan(
+      nonResponse[nonResponse.length - 1].current as number
+    );
   });
 
   it("places the clinical review month within the plotted range", () => {

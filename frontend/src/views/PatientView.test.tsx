@@ -8,7 +8,17 @@ import { PatientView } from "./PatientView";
 
 // Isolate PatientView from the heavy chart + slider subtrees.
 vi.mock("../components/SimPanel", () => ({ SimControls: () => <div data-testid="sim-controls" /> }));
-vi.mock("../components/charts/TimeToEventChart", () => ({ TimeToEventChart: () => <div data-testid="tte-chart" /> }));
+vi.mock("../components/charts/TimeToEventChart", () => ({
+  TimeToEventChart: ({
+    currentProbability,
+    simulatedProbability
+  }: {
+    currentProbability: number;
+    simulatedProbability?: number | null;
+  }) => (
+    <div data-testid="tte-chart" data-current={currentProbability} data-sim={simulatedProbability ?? "none"} />
+  )
+}));
 
 describe("PatientView", () => {
   function renderPatientView(overrides: Partial<DashboardApi> = {}) {
@@ -38,6 +48,21 @@ describe("PatientView", () => {
   it("shows a response badge matching the response band", () => {
     renderPatientView();
     expect(screen.getByText("Low Response")).toBeInTheDocument();
+  });
+
+  it("plots response probabilities rather than resistance (issue #131)", () => {
+    renderPatientView();
+    // risk 0.68 ⇒ the "Response Over Time" chart must rise to 32%, not 68%.
+    const chart = screen.getByTestId("tte-chart");
+    expect(Number(chart.dataset.current)).toBeCloseTo(0.32, 5);
+    expect(Number(chart.dataset.sim)).toBeCloseTo(0.32, 5);
+  });
+
+  it("plots an improved adapted plan higher than the current plan", () => {
+    renderPatientView({ clinicianImpactPct: 20 });
+    const chart = screen.getByTestId("tte-chart");
+    expect(Number(chart.dataset.current)).toBeCloseTo(0.32, 5);
+    expect(Number(chart.dataset.sim)).toBeCloseTo(0.52, 5);
   });
 
   it("renders the strengths and action-item cards", () => {

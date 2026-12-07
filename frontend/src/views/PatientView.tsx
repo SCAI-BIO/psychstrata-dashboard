@@ -42,8 +42,7 @@ export function PatientView({ dashboard, ready, prediction }: PatientViewProps) 
     (Object.entries(patch) as [keyof SimValues, number][]).forEach(([id, value]) => setFeature(id, value));
 
   // Scenario response derived from the shared impact figure (0 until "Calculate" runs).
-  const simulatedResistance = Math.min(1, Math.max(0, d.riskProbability - dashboard.clinicianImpactPct / 100));
-  const displayedResponse = 1 - simulatedResistance;
+  const displayedResponse = Math.min(1, Math.max(0, d.responseProbability + dashboard.clinicianImpactPct / 100));
   const responseBadge = responseBadgeSpec(displayedResponse);
 
   return (
@@ -115,8 +114,8 @@ export function PatientView({ dashboard, ready, prediction }: PatientViewProps) 
             <div className="w-full mt-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1 text-center">Response Over Time</p>
               <TimeToEventChart
-                currentProbability={d.riskProbability}
-                simulatedProbability={simulatedResistance}
+                currentProbability={d.responseProbability}
+                simulatedProbability={displayedResponse}
                 currentLabel="Current Care Plan"
                 simulatedLabel="Adapted Care Plan"
                 height={140}
