@@ -48,6 +48,36 @@ describe("SimControls", () => {
     expect(onChange).toHaveBeenCalledWith({ quetiapine_mg: 75 });
   });
 
+  it("caps the sertraline slider at the backend default of 200 mg", () => {
+    render(<SimControls values={baseValues} onChange={vi.fn()} />);
+    const [sertraline] = screen.getAllByRole("slider");
+    expect(sertraline).toHaveAttribute("max", "200");
+  });
+
+  it("takes dose bounds from the supplied feature schema", () => {
+    render(
+      <SimControls
+        values={baseValues}
+        onChange={vi.fn()}
+        features={[
+          {
+            id: "sertraline_mg",
+            label: "Sertraline dose (mg/day)",
+            dtype: "numeric",
+            default: 100,
+            category: "medications",
+            min: 0,
+            max: 150,
+            step: 10
+          }
+        ]}
+      />
+    );
+    const [sertraline] = screen.getAllByRole("slider");
+    expect(sertraline).toHaveAttribute("max", "150");
+    expect(sertraline).toHaveAttribute("step", "10");
+  });
+
   it("reports the adherence category change", () => {
     const onChange = vi.fn();
     render(<SimControls values={baseValues} onChange={onChange} />);
