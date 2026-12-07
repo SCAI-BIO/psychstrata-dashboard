@@ -1,8 +1,7 @@
 import pytest
 
+from app.clients.chat_completions_client import ChatCompletionsClient
 from app.clients.client_factory import create_llm_client
-from app.clients.blablador_client import BlabladorClient
-from app.clients.fhgenie_client import FHGenieClient
 from app.clients.ollama_client import OllamaClient
 from app.clients.openai_client import OpenAIClient
 
@@ -17,24 +16,21 @@ def test_llm_client_factory_uses_openai_for_default_url() -> None:
     assert isinstance(client, OpenAIClient)
 
 
-def test_llm_client_factory_uses_fhgenie_for_fhgenie_url() -> None:
-    client = create_llm_client(
-        url="https://fhgenie.fraunhofer.de/v1",
-        model="Qwen/Qwen3-Coder-Next-FP8",
-        secret=None,
-    )
+@pytest.mark.parametrize(
+    ("url", "model", "name", "request_timeout"),
+    [
+        ("https://api.blablador.fz-juelich.de/v1", "alias-fast", "Blablador", 90),
+        ("https://fhgenie.fraunhofer.de/v1", "Qwen/Qwen3-Coder-Next-FP8", "FHGenie", 60),
+    ],
+)
+def test_llm_client_factory_uses_chat_completions_for_compatible_hosts(
+    url: str, model: str, name: str, request_timeout: int
+) -> None:
+    client = create_llm_client(url=url, model=model, secret="test-token")
 
-    assert isinstance(client, FHGenieClient)
-
-
-def test_llm_client_factory_uses_blablador_for_blablador_url() -> None:
-    client = create_llm_client(
-        url="https://api.blablador.fz-juelich.de/v1",
-        model="alias-fast",
-        secret="secret",
-    )
-
-    assert isinstance(client, BlabladorClient)
+    assert isinstance(client, ChatCompletionsClient)
+    assert client.service_name == name
+    assert client.request_timeout == request_timeout
 
 
 @pytest.mark.parametrize("url", ["http://localhost:11434", "http://127.0.0.1:11434/api/chat"])

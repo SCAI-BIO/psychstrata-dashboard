@@ -167,13 +167,14 @@ builds set it from the GitHub release tag; local runs use `development` when it
 is not set.
 
 LLM explanations select a client strategy from the configured URL. Blablador
-(`api.blablador.fz-juelich.de`) and FHGenie URLs use the OpenAI-compatible Chat
-Completions client; OpenAI URLs use the OpenAI Responses API client; localhost
-URLs use the Ollama client and default to `/api/chat`. The
-secret is optional for local Ollama use. `LLM_CLIENT_URL`, `LLM_CLIENT_MODEL`,
-`LLM_CLIENT_SECRET`, `OPENAI_API_URL`, `OPENAI_MODEL`, and `OPENAI_API_KEY`
-remain supported as compatibility fallbacks but are deprecated and will be
-removed in a future release.
+(`api.blablador.fz-juelich.de`) and FHGenie URLs share one OpenAI-compatible
+Chat Completions client; its display name and request timeout are set per host
+in `client_factory.py` (Blablador 90 s, FHGenie 60 s). OpenAI URLs use the
+OpenAI Responses API client; localhost URLs use the Ollama client and default
+to `/api/chat`. The secret is optional for local Ollama use. `LLM_CLIENT_URL`,
+`LLM_CLIENT_MODEL`, `LLM_CLIENT_SECRET`, `OPENAI_API_URL`, `OPENAI_MODEL`, and
+`OPENAI_API_KEY` remain supported as compatibility fallbacks but are deprecated
+and will be removed in a future release.
 
 ## Feature Configuration
 
