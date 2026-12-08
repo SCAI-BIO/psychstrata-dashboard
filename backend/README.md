@@ -171,10 +171,7 @@ LLM explanations select a client strategy from the configured URL. Blablador
 Chat Completions client; its display name and request timeout are set per host
 in `client_factory.py` (Blablador 90 s, FHGenie 60 s). OpenAI URLs use the
 OpenAI Responses API client; localhost URLs use the Ollama client and default
-to `/api/chat`. The secret is optional for local Ollama use. `LLM_CLIENT_URL`,
-`LLM_CLIENT_MODEL`, `LLM_CLIENT_SECRET`, `OPENAI_API_URL`, `OPENAI_MODEL`, and
-`OPENAI_API_KEY` remain supported as compatibility fallbacks but are deprecated
-and will be removed in a future release.
+to `/api/chat`. The secret is optional for local Ollama use.
 
 ## Feature Configuration
 
