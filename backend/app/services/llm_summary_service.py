@@ -108,9 +108,9 @@ def build_llm_prompt(
 def fetch_llm_summary(prompt: str) -> str:
     settings = get_backend_settings()
     return create_llm_client(
-        url=settings.llm_client_url,
-        model=settings.llm_client_model,
-        secret=settings.llm_client_secret,
+        url=settings.llm_provider_url,
+        model=settings.llm_provider_model,
+        secret=settings.llm_provider_key,
     ).complete(prompt)
 
 

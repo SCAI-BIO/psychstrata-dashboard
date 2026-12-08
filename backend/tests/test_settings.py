@@ -21,12 +21,6 @@ def _reset_settings(monkeypatch: pytest.MonkeyPatch) -> None:
         "LLM_PROVIDER_URL",
         "LLM_PROVIDER_MODEL",
         "LLM_PROVIDER_KEY",
-        "LLM_CLIENT_URL",
-        "LLM_CLIENT_MODEL",
-        "LLM_CLIENT_SECRET",
-        "OPENAI_API_URL",
-        "OPENAI_MODEL",
-        "OPENAI_API_KEY",
     ):
         monkeypatch.delenv(env_name, raising=False)
     settings._reset_backend_settings_for_tests()
@@ -37,40 +31,21 @@ def _reset_settings(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_settings_default_to_blablador(monkeypatch: pytest.MonkeyPatch) -> None:
     backend_settings = settings.get_backend_settings()
 
-    assert backend_settings.llm_client_url == "https://api.blablador.fz-juelich.de/v1"
-    assert backend_settings.llm_client_model == "alias-fast"
-    assert backend_settings.llm_client_secret is None
+    assert backend_settings.llm_provider_url == "https://api.blablador.fz-juelich.de/v1"
+    assert backend_settings.llm_provider_model == "alias-fast"
+    assert backend_settings.llm_provider_key is None
 
 
-def test_settings_prefer_llm_provider_env_vars(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_settings_read_llm_provider_env_vars(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LLM_PROVIDER_URL", "https://fhgenie.fraunhofer.de/v1")
     monkeypatch.setenv("LLM_PROVIDER_MODEL", "Qwen/Qwen3-Coder-Next-FP8")
     monkeypatch.setenv("LLM_PROVIDER_KEY", "provider-secret")
-    monkeypatch.setenv("LLM_CLIENT_URL", "http://localhost:11434")
-    monkeypatch.setenv("LLM_CLIENT_MODEL", "llama3")
-    monkeypatch.setenv("LLM_CLIENT_SECRET", "client-secret")
-    monkeypatch.setenv("OPENAI_MODEL", "gpt-4.1-mini")
-    monkeypatch.setenv("OPENAI_API_KEY", "openai-secret")
 
     backend_settings = settings.get_backend_settings()
 
-    assert backend_settings.llm_client_url == "https://fhgenie.fraunhofer.de/v1"
-    assert backend_settings.llm_client_model == "Qwen/Qwen3-Coder-Next-FP8"
-    assert backend_settings.llm_client_secret == "provider-secret"
-
-
-def test_settings_fall_back_to_llm_client_env_vars(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("LLM_CLIENT_URL", "http://localhost:11434")
-    monkeypatch.setenv("LLM_CLIENT_MODEL", "llama3")
-    monkeypatch.setenv("LLM_CLIENT_SECRET", "client-secret")
-    monkeypatch.setenv("OPENAI_MODEL", "gpt-4.1-mini")
-    monkeypatch.setenv("OPENAI_API_KEY", "openai-secret")
-
-    backend_settings = settings.get_backend_settings()
-
-    assert backend_settings.llm_client_url == "http://localhost:11434"
-    assert backend_settings.llm_client_model == "llama3"
-    assert backend_settings.llm_client_secret == "client-secret"
+    assert backend_settings.llm_provider_url == "https://fhgenie.fraunhofer.de/v1"
+    assert backend_settings.llm_provider_model == "Qwen/Qwen3-Coder-Next-FP8"
+    assert backend_settings.llm_provider_key == "provider-secret"
 
 
 def test_settings_use_environment_only(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -83,9 +58,9 @@ def test_settings_use_environment_only(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MODEL_ARTIFACT_PATH", "/models/model.pkl")
     monkeypatch.setenv("FEATURES_CONFIG_PATH", "/configs/features.json")
     monkeypatch.setenv("GENETICS_CONFIG_PATH", "/configs/genetics.json")
-    monkeypatch.setenv("LLM_CLIENT_URL", "http://localhost:11434")
-    monkeypatch.setenv("LLM_CLIENT_MODEL", "llama3")
-    monkeypatch.setenv("LLM_CLIENT_SECRET", "local-secret")
+    monkeypatch.setenv("LLM_PROVIDER_URL", "http://localhost:11434")
+    monkeypatch.setenv("LLM_PROVIDER_MODEL", "llama3")
+    monkeypatch.setenv("LLM_PROVIDER_KEY", "local-secret")
 
     backend_settings = settings.get_backend_settings()
 
@@ -98,9 +73,9 @@ def test_settings_use_environment_only(monkeypatch: pytest.MonkeyPatch) -> None:
     assert backend_settings.model_artifact_path == "/models/model.pkl"
     assert backend_settings.features_config_path == "/configs/features.json"
     assert backend_settings.genetics_config_path == "/configs/genetics.json"
-    assert backend_settings.llm_client_url == "http://localhost:11434"
-    assert backend_settings.llm_client_model == "llama3"
-    assert backend_settings.llm_client_secret == "local-secret"
+    assert backend_settings.llm_provider_url == "http://localhost:11434"
+    assert backend_settings.llm_provider_model == "llama3"
+    assert backend_settings.llm_provider_key == "local-secret"
 
 
 def test_settings_load_values_from_toml_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

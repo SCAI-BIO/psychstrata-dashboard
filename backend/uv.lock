@@ -640,7 +640,7 @@ requires-dist = [
     { name = "numpy", specifier = ">=1.26.4,<3.0.0" },
     { name = "pandas", specifier = ">=2.2.2,<4.0.0" },
     { name = "pydantic", specifier = ">=2.8.0,<3.0.0" },
-    { name = "pypgx", specifier = ">=0.27.0,<0.28.0" },
+    { name = "pypgx", specifier = ">=0.27.0,<0.29.0" },
     { name = "scikit-learn", specifier = ">=1.4.2,<1.10.0" },
     { name = "scipy", specifier = ">=1.12.0,<2.0.0" },
     { name = "shap", specifier = ">=0.46.0,<0.55.0" },
