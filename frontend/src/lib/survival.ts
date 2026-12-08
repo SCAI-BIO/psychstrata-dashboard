@@ -64,11 +64,12 @@ export const TRIAL_LABELS: Record<number, string> = {
   36: "TRD"
 };
 
-// ── Month-based non-response curve (mockup chart) ──────────────────────────
-// The dashboard's time-to-event chart plots cumulative probability of
-// non-response over a 0–15 month horizon. Each plan's curve is a concave
-// (decelerating) logistic scaled so its 15-month endpoint equals the model's
-// resistance probability for that plan.
+// ── Month-based cumulative curve (mockup chart) ────────────────────────────
+// The dashboard's time-to-event chart plots a cumulative probability over a
+// 0–15 month horizon. Each plan's curve is a concave (decelerating) logistic
+// scaled so its 15-month endpoint equals that plan's terminal probability for
+// the plotted metric — non-response for the clinician/scientist charts, or
+// response (1 − resistance) for the patient-facing chart.
 
 export const CURVE_MONTHS = [0, 3, 6, 9, 12, 15] as const;
 
@@ -77,34 +78,36 @@ export const CLINICAL_REVIEW_MONTH = 9;
 
 export interface MonthlyPoint {
   month: number;
-  /** Current care plan CIF at this month (0–1), or null if not shown. */
+  /** Primary care plan cumulative probability at this month (0–1), or null if not shown. */
   current: number | null;
-  /** Simulated care plan CIF at this month (0–1), or null if not shown. */
+  /** Simulated care plan cumulative probability at this month (0–1), or null if not shown. */
   simulated: number | null;
 }
 
 const CURVE_TIME_CONSTANT = 6; // months; controls concavity
 const CURVE_NORMALISER = 1 - Math.exp(-15 / CURVE_TIME_CONSTANT);
 
-function cifAtMonth(month: number, terminalProbability: number): number {
+function cumulativeAtMonth(month: number, terminalProbability: number): number {
   const shape = (1 - Math.exp(-month / CURVE_TIME_CONSTANT)) / CURVE_NORMALISER;
   return parseFloat((terminalProbability * shape).toFixed(4));
 }
 
 /**
- * Builds the monthly non-response curve(s). Pass `simulatedProbability` to
- * overlay a second "simulated care plan" line; omit it for a single-line chart.
+ * Builds the monthly cumulative curve(s) for the plotted metric. Pass the
+ * terminal probability (0–1) — resistance for the non-response chart, response
+ * for the patient chart — plus an optional simulated-plan probability to
+ * overlay a second line.
  */
-export function buildMonthlyNonResponseCurve(
+export function buildMonthlyCumulativeCurve(
   currentProbability: number,
   simulatedProbability?: number | null
 ): MonthlyPoint[] {
   return CURVE_MONTHS.map((month) => ({
     month,
-    current: cifAtMonth(month, currentProbability),
+    current: cumulativeAtMonth(month, currentProbability),
     simulated:
       simulatedProbability === undefined || simulatedProbability === null
         ? null
-        : cifAtMonth(month, simulatedProbability)
+        : cumulativeAtMonth(month, simulatedProbability)
   }));
 }

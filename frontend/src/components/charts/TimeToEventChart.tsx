@@ -7,10 +7,14 @@ import {
   XAxis,
   YAxis
 } from "recharts";
-import { CLINICAL_REVIEW_MONTH, buildMonthlyNonResponseCurve } from "../../lib/survival";
+import { CLINICAL_REVIEW_MONTH, buildMonthlyCumulativeCurve } from "../../lib/survival";
 
 interface TimeToEventChartProps {
-  /** Resistance probability (0–1) driving the primary care-plan curve. */
+  /**
+   * Terminal probability (0–1) of the plotted metric for the primary plan:
+   * non-response in the clinician/scientist charts, response in the
+   * patient-facing chart. The curve rises to this value at month 15.
+   */
   currentProbability: number;
   /** Optional simulated plan; when supplied, renders a second solid line. */
   simulatedProbability?: number | null;
@@ -26,9 +30,11 @@ function monthTick(value: number): string {
 }
 
 /**
- * "Probability of Non-Response Over Time (Time-to-Event)" line chart.
- * Mirrors the mockups: month axis (Start → 15 months), a current-plan line,
- * an optional simulated-plan line, and the red Clinical Review Point marker.
+ * Cumulative-probability-over-time line chart: "Probability of Non-Response
+ * Over Time" in the clinician/scientist views and "Response Over Time" in the
+ * patient view. Mirrors the mockups: month axis (Start → 15 months), a
+ * current-plan line, an optional simulated-plan line, and the red Clinical
+ * Review Point marker.
  */
 export function TimeToEventChart({
   currentProbability,
@@ -38,7 +44,7 @@ export function TimeToEventChart({
   height = 220
 }: TimeToEventChartProps) {
   const hasSimulated = simulatedProbability !== null && simulatedProbability !== undefined;
-  const data = buildMonthlyNonResponseCurve(currentProbability, simulatedProbability);
+  const data = buildMonthlyCumulativeCurve(currentProbability, simulatedProbability);
 
   // The review point sits on the "primary" plan (simulated if present).
   const reviewPoint = data.find((d) => d.month === CLINICAL_REVIEW_MONTH);
