@@ -1,3 +1,4 @@
+import type { FeatureSchema } from "../api";
 import { parseNumberValue, adherenceCategoryValue } from "../lib/format";
 import type { SimValues } from "../types";
 
@@ -34,36 +35,64 @@ export function DoseSlider({ label, value, min, max, step, onChange }: DoseSlide
 interface SimControlsProps {
   values: SimValues;
   onChange: (patch: Partial<SimValues>) => void;
+  /**
+   * Backend feature schemas. Dose sliders follow the configured min/max/step so
+   * they can never offer values the API will reject.
+   */
+  features?: FeatureSchema[];
   /** Whether to include the Therapeutic Adherence dropdown in the control set. */
   showAdherence?: boolean;
 }
 
+type DoseFeatureId = "sertraline_mg" | "lithium_mg" | "quetiapine_mg";
+
+/** Fallback bounds mirror the backend defaults when no schema is supplied. */
+const DOSE_FALLBACKS: Record<DoseFeatureId, { min: number; max: number; step: number }> = {
+  sertraline_mg: { min: 0, max: 200, step: 5 },
+  lithium_mg: { min: 0, max: 1200, step: 50 },
+  quetiapine_mg: { min: 0, max: 300, step: 25 }
+};
+
+function doseRange(features: FeatureSchema[] | undefined, id: DoseFeatureId) {
+  const feature = features?.find((candidate) => candidate.id === id);
+  const fallback = DOSE_FALLBACKS[id];
+  return {
+    min: feature?.min ?? fallback.min,
+    max: feature?.max ?? fallback.max,
+    step: feature?.step ?? fallback.step
+  };
+}
+
 /** The shared dose-slider set (Sertraline / Lithium / Quetiapine) + adherence. */
-export function SimControls({ values, onChange, showAdherence = true }: SimControlsProps) {
+export function SimControls({ values, onChange, features, showAdherence = true }: SimControlsProps) {
+  const sertraline = doseRange(features, "sertraline_mg");
+  const lithium = doseRange(features, "lithium_mg");
+  const quetiapine = doseRange(features, "quetiapine_mg");
+
   return (
     <div className="space-y-4">
       <DoseSlider
         label="Sertraline Dosage (mg/day)"
         value={values.sertraline_mg ?? 0}
-        min={0}
-        max={400}
-        step={25}
+        min={sertraline.min}
+        max={sertraline.max}
+        step={sertraline.step}
         onChange={(v) => onChange({ sertraline_mg: v })}
       />
       <DoseSlider
         label="Lithium Dosage (mg/day)"
         value={values.lithium_mg ?? 0}
-        min={0}
-        max={1200}
-        step={50}
+        min={lithium.min}
+        max={lithium.max}
+        step={lithium.step}
         onChange={(v) => onChange({ lithium_mg: v })}
       />
       <DoseSlider
         label="Quetiapine Augmentation (mg/day)"
         value={values.quetiapine_mg ?? 0}
-        min={0}
-        max={300}
-        step={25}
+        min={quetiapine.min}
+        max={quetiapine.max}
+        step={quetiapine.step}
         onChange={(v) => onChange({ quetiapine_mg: v })}
       />
       {showAdherence && (

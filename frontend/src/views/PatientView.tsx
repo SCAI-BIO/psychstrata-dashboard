@@ -76,7 +76,7 @@ export function PatientView({ dashboard, ready, prediction }: PatientViewProps) 
             <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed mb-5">
               Adjust these clinical variables to see how they might influence the estimated treatment response over time.
             </p>
-            <SimControls values={simValues} onChange={patchSim} />
+            <SimControls values={simValues} onChange={patchSim} features={ready.features} />
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <button
                 type="button"

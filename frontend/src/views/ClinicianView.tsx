@@ -114,7 +114,7 @@ export function ClinicianView({ dashboard, ready, prediction }: ClinicianViewPro
           }
         >
           <div className="grid grid-cols-2 gap-6">
-            <SimControls values={simValues} onChange={patchDraft} showAdherence={false} />
+            <SimControls values={simValues} onChange={patchDraft} features={ready.features} showAdherence={false} />
             <div className="space-y-4">
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs text-slate-500">Therapeutic Adherence</span>
