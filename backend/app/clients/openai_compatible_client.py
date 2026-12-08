@@ -1,7 +1,30 @@
 from .llm_client import LLMClient
 
 
-class FHGenieClient(LLMClient):
+class OpenAICompatibleClient(LLMClient):
+    """OpenAI-compatible `/chat/completions` provider.
+
+    Both FHGenie and Blablador speak this protocol, so the provider name and
+    timeout are supplied by the factory instead of being separate subclasses.
+    """
+
+    def __init__(
+        self,
+        *,
+        url: str,
+        model: str,
+        secret: str | None,
+        name: str,
+        request_timeout: int = 60,
+    ):
+        super().__init__(url=url, model=model, secret=secret)
+        self.name = name
+        self.request_timeout = request_timeout
+
+    @property
+    def service_name(self) -> str:
+        return self.name
+
     def _endpoint(self) -> str:
         endpoint = self.url.rstrip("/")
         if not endpoint.endswith("/chat/completions"):

@@ -85,6 +85,22 @@ describe("renderInlineMarkdown", () => {
     expect(links[0]).toHaveTextContent("[1]");
     expect(links[1]).toHaveTextContent("[2]");
   });
+
+  it("renders *italic* spans in <em>", () => {
+    render(<p data-testid="out">{renderInlineMarkdown("text *softly emphasised* here")}</p>);
+    const em = screen.getByTestId("out").querySelector("em");
+    expect(em).toHaveTextContent("softly emphasised");
+    expect(screen.getByTestId("out")).toHaveTextContent("text softly emphasised here");
+  });
+
+  it("drops the parentheses around a multi-label citation", () => {
+    render(<p data-testid="out">{renderInlineMarkdown("staging (PMID: 17444078; PMID: 19192471) applies")}</p>);
+    const out = screen.getByTestId("out");
+    expect(out.querySelectorAll("a")).toHaveLength(2);
+    expect(out).toHaveTextContent("staging [1], [2] applies");
+    expect(out).not.toHaveTextContent("(");
+    expect(out).not.toHaveTextContent(")");
+  });
 });
 
 describe("renderSummaryMarkdown", () => {
@@ -117,11 +133,48 @@ describe("renderSummaryMarkdown", () => {
     expect(screen.getByTestId("out").querySelector("p")).toHaveTextContent("just a sentence");
   });
 
-  it("flushes the list before a following paragraph", () => {
-    render(<div data-testid="out">{renderSummaryMarkdown("- one\nafter")}</div>);
+  it("flushes the list before a paragraph that follows a blank line", () => {
+    render(<div data-testid="out">{renderSummaryMarkdown("- one\n\nafter")}</div>);
     const out = screen.getByTestId("out");
     expect(out.querySelectorAll("ul")).toHaveLength(1);
     expect(out.querySelectorAll("p")).toHaveLength(1);
+    expect(out.querySelectorAll("li")).toHaveLength(1);
+  });
+
+  it("joins hard-wrapped lines into one paragraph", () => {
+    render(
+      <div data-testid="out">
+        {renderSummaryMarkdown("The model assigned a high risk because\nseveral factors pushed the score up.\n\nSecond block.")}
+      </div>
+    );
+    const paragraphs = screen.getByTestId("out").querySelectorAll("p");
+    expect(paragraphs).toHaveLength(2);
+    expect(paragraphs[0]).toHaveTextContent("The model assigned a high risk because several factors pushed the score up.");
+  });
+
+  it("keeps wrapped bullet lines inside the list item", () => {
+    render(
+      <div data-testid="out">
+        {renderSummaryMarkdown("- PHQ-9 high adds to the prediction\n  and severity is linked to resistance.")}
+      </div>
+    );
+    const out = screen.getByTestId("out");
+    expect(out.querySelectorAll("li")).toHaveLength(1);
+    expect(out.querySelector("li")).toHaveTextContent("PHQ-9 high adds to the prediction and severity is linked to resistance.");
+    expect(out.querySelectorAll("p")).toHaveLength(0);
+  });
+
+  it("renders '###' ATX headings as <h4>", () => {
+    render(<div data-testid="out">{renderSummaryMarkdown("### Factors pushing higher\n- PHQ-9 high")}</div>);
+    expect(screen.getByTestId("out").querySelector("h4")).toHaveTextContent("Factors pushing higher");
+    expect(screen.getByTestId("out")).not.toHaveTextContent("###");
+  });
+
+  it("strips trailing hard-break spaces from list items", () => {
+    render(<div data-testid="out">{renderSummaryMarkdown("- first  \n- second  ")}</div>);
+    const items = screen.getByTestId("out").querySelectorAll("li");
+    expect(items[0].textContent).toBe("first");
+    expect(items[1].textContent).toBe("second");
   });
 
   it("separates blocks split by blank lines", () => {

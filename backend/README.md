@@ -134,9 +134,30 @@ This development-stage schema does not include migrations. If a local `db.sqlite
 ## Model Configuration
 
 - `MODEL_ARTIFACT_PATH` (optional path to a pickled model artifact on disk)
-- `LLM_PROVIDER_URL` (optional LLM endpoint URL; defaults to FHGenie at `https://fhgenie.fraunhofer.de/v1`)
-- `LLM_PROVIDER_MODEL` (optional model name; defaults to `Qwen/Qwen3-Coder-Next-FP8`)
-- `LLM_PROVIDER_KEY` (optional provider API key; required for hosted providers such as FHGenie)
+- `LLM_PROVIDER_URL` (optional LLM endpoint URL; defaults to Blablador at `https://api.blablador.fz-juelich.de/v1`)
+- `LLM_PROVIDER_MODEL` (optional model name; defaults to `alias-fast`)
+- `LLM_PROVIDER_KEY` (optional provider API key; required for hosted providers such as Blablador)
+
+### Blablador
+
+Blablador gives every model a non-billed budget, so the live demo does not depend
+on a billed provider. Create the API token at
+[`token.blablador.fz-juelich.de`](https://token.blablador.fz-juelich.de); it is
+valid for at most 365 days. Locally the token usually lives in `~/.bashrc` as
+`JSC_API_TOKEN`, so run the backend with:
+
+```bash
+export LLM_PROVIDER_KEY="$JSC_API_TOKEN"
+uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+The default model is the stable alias `alias-fast` (GPT-OSS-120B). The
+explanation prompt is a short JSON payload with a fixed output format, so latency
+matters more than long reasoning: on the demo prompt `alias-fast` answered in
+about 2-4 s, `alias-large` (Qwen3.8-Flash-Next) took about 12 s, and
+`alias-qwen38-quick` up to 47 s while the shared GPU pool was busy. `alias-fast`
+also has the most generous chat rate limit (60 requests/minute for external
+keys). All output stayed grounded in the supplied PMIDs.
 
 If `MODEL_ARTIFACT_PATH` is not set, the backend uses the existing synthetic model.
 You can also set it in `BACKEND_CONFIG_FILE`.
@@ -145,13 +166,15 @@ The deployed release version is configured with `APP_VERSION`. Release Docker
 builds set it from the GitHub release tag; local runs use `development` when it
 is not set.
 
-LLM explanations select a client strategy from the configured URL. FHGenie URLs
-use the FHGenie Chat Completions client; OpenAI URLs use the OpenAI Responses API
-client; localhost URLs use the Ollama client and default to `/api/chat`. The
-secret is optional for local Ollama use. `LLM_CLIENT_URL`, `LLM_CLIENT_MODEL`,
-`LLM_CLIENT_SECRET`, `OPENAI_API_URL`, `OPENAI_MODEL`, and `OPENAI_API_KEY`
-remain supported as compatibility fallbacks but are deprecated and will be
-removed in a future release.
+LLM explanations select a client strategy from the configured URL. Blablador
+(`api.blablador.fz-juelich.de`) and FHGenie URLs share one OpenAI-compatible
+Chat Completions client; its display name and request timeout are set per host
+in `client_factory.py` (Blablador 90 s, FHGenie 60 s). OpenAI URLs use the
+OpenAI Responses API client; localhost URLs use the Ollama client and default
+to `/api/chat`. The secret is optional for local Ollama use. `LLM_CLIENT_URL`,
+`LLM_CLIENT_MODEL`, `LLM_CLIENT_SECRET`, `OPENAI_API_URL`, `OPENAI_MODEL`, and
+`OPENAI_API_KEY` remain supported as compatibility fallbacks but are deprecated
+and will be removed in a future release.
 
 ## Feature Configuration
 

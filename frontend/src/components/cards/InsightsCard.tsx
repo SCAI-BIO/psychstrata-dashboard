@@ -1,5 +1,4 @@
-import { FileText, Sparkles } from "lucide-react";
-import { PUBMED_LINKS, SUPPORTING_EVIDENCE } from "../../constants";
+import { Sparkles } from "lucide-react";
 import { renderSummaryMarkdown } from "../../lib/markdown";
 import { Card } from "../Card";
 
@@ -11,8 +10,8 @@ interface InsightsCardProps {
 }
 
 /**
- * "AI Clinical Insights & Literature Review" — LLM explanation on the left with
- * PubMed reference chips, static supporting-evidence citations on the right.
+ * "AI Clinical Insights & Literature Review" — the LLM explanation at full card
+ * width, with inline numbered PubMed citations.
  */
 export function InsightsCard({ explanation, isRefreshing, onRefresh, error }: InsightsCardProps) {
   const pill = (
@@ -29,32 +28,28 @@ export function InsightsCard({ explanation, isRefreshing, onRefresh, error }: In
 
   return (
     <Card icon={Sparkles} title="AI Clinical Insights & Literature Review" action={pill}>
-      <div className="grid grid-cols-[1.9fr_1fr] gap-6">
-        <div>
-          {explanation ? (
-            isRefreshing ? (
-              <p className="text-sm text-slate-500 dark:text-slate-400">Refreshing explanation for the current profile…</p>
-            ) : (
-              renderSummaryMarkdown(explanation)
-            )
-          ) : (
-            <div className="flex flex-col items-start gap-3">
-              <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-                Generate a plain-language summary of the drivers behind this prediction, grounded in the current patient profile.
-              </p>
-              <button
-                type="button"
-                onClick={onRefresh}
-                disabled={isRefreshing}
-                className="bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium px-3 py-2 rounded-lg hover:bg-slate-700 transition-colors disabled:opacity-50"
-              >
-                {isRefreshing ? "Generating…" : "Generate summary"}
-              </button>
-            </div>
-          )}
-          {error && <p className="text-xs text-red-600 dark:text-red-400 mt-3">{error}</p>}
+      {explanation ? (
+        isRefreshing ? (
+          <p className="text-sm text-slate-500 dark:text-slate-400">Refreshing explanation for the current profile…</p>
+        ) : (
+          renderSummaryMarkdown(explanation)
+        )
+      ) : (
+        <div className="flex flex-col items-start gap-3">
+          <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+            Generate a plain-language summary of the drivers behind this prediction, grounded in the current patient profile.
+          </p>
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={isRefreshing}
+            className="bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium px-3 py-2 rounded-lg hover:bg-slate-700 transition-colors disabled:opacity-50"
+          >
+            {isRefreshing ? "Generating…" : "Generate summary"}
+          </button>
         </div>
-      </div>
+      )}
+      {error && <p className="text-xs text-red-600 dark:text-red-400 mt-3">{error}</p>}
     </Card>
   );
 }

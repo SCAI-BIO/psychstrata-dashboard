@@ -1,8 +1,14 @@
 import { Fragment, type ReactNode } from "react";
 
-const PMID_CITATION = String.raw`PMIDs?\s*:?\s*\d{4,9}(?:\s*(?:,|;|and|&)\s*\d{4,9})*`;
+const PMID_NUMBERS = String.raw`\d{4,9}(?:\s*(?:,|;|and|&)\s*(?:PMIDs?\s*:?\s*)?\d{4,9})*`;
+const PMID_CITATION = String.raw`PMIDs?\s*:?\s*${PMID_NUMBERS}`;
 const INLINE_PATTERN = new RegExp(
-  String.raw`(\*\*[^*]+\*\*)|(\(\s*${PMID_CITATION}\s*\))|(\b${PMID_CITATION})`,
+  [
+    String.raw`(?<bold>\*\*[^*]+\*\*)`,
+    String.raw`(?<italic>\*[^*\n]+\*)`,
+    String.raw`(?<paren>\(\s*(?:${PMID_CITATION}|${PMID_NUMBERS})\s*\))`,
+    String.raw`(?<bare>\b${PMID_CITATION})`,
+  ].join("|"),
   "i"
 );
 const PMID_NUMBER_PATTERN = /\d{4,9}/g;
@@ -24,8 +30,9 @@ function referenceNumber(pmid: string, pmids: PmidRegistry): number {
 }
 
 /**
- * Renders **bold** spans and PMID citations inside a single line of text.
- * PMIDs become numbered `[n]` links to PubMed, numbered by order of appearance.
+ * Renders **bold** spans, *italic* spans and PMID citations inside a single line
+ * of text. PMIDs become numbered `[n]` links to PubMed, numbered by order of
+ * appearance.
  */
 export function renderInlineMarkdown(text: string, registry?: PmidRegistry): ReactNode {
   const pmids = registry ?? new Map<string, number>();
@@ -40,13 +47,21 @@ export function renderInlineMarkdown(text: string, registry?: PmidRegistry): Rea
       nodes.push(<Fragment key={`text-${key++}`}>{text.slice(lastIndex, match.index)}</Fragment>);
     }
 
-    if (match[1]) {
-      nodes.push(<strong key={`strong-${key++}`}>{match[1].slice(2, -2)}</strong>);
+    const groups = match.groups ?? {};
+
+    if (groups.bold) {
+      nodes.push(<strong key={`strong-${key++}`}>{groups.bold.slice(2, -2)}</strong>);
       lastIndex = pattern.lastIndex;
       continue;
     }
 
-    const citation = match[2] ?? match[3];
+    if (groups.italic) {
+      nodes.push(<em key={`em-${key++}`}>{groups.italic.slice(1, -1)}</em>);
+      lastIndex = pattern.lastIndex;
+      continue;
+    }
+
+    const citation = groups.paren ?? groups.bare ?? "";
     const pmidsInCitation = citation.match(PMID_NUMBER_PATTERN) ?? [];
 
     nodes.push(
@@ -78,60 +93,125 @@ export function renderInlineMarkdown(text: string, registry?: PmidRegistry): Rea
   return nodes;
 }
 
-/**
- * Minimal block-level markdown renderer for the LLM explanation:
- * supports `**heading**`, `- bullet` lists, and paragraphs.
- * PMID citations are rendered as numbered links to PubMed.
- */
-export function renderSummaryMarkdown(summary: string): ReactNode {
-  const lines = summary.split("\n");
-  const blocks: ReactNode[] = [];
-  const pmids: PmidRegistry = new Map();
-  let listItems: ReactNode[] = [];
-  let listKey = 0;
+type MarkdownBlock =
+  | { kind: "heading"; text: string }
+  | { kind: "paragraph"; text: string }
+  | { kind: "list"; items: string[] };
 
+const BULLET_PATTERN = /^[-*+]\s+/;
+const ATX_HEADING_PATTERN = /^#{1,6}\s+(.*)$/;
+const BOLD_HEADING_PATTERN = /^\*\*(.+?)\*\*:?\s*$/;
+
+function headingText(line: string): string | null {
+  const atxMatch = line.match(ATX_HEADING_PATTERN);
+  if (atxMatch) {
+    return atxMatch[1].replace(/\*\*/g, "").trim();
+  }
+  const boldMatch = line.match(BOLD_HEADING_PATTERN);
+  return boldMatch ? boldMatch[1].trim() : null;
+}
+
+/**
+ * Splits the explanation into blocks. Models sometimes hard-wrap their output,
+ * so lines that do not start a new block continue the current paragraph or
+ * bullet instead of becoming separate paragraphs.
+ */
+function parseBlocks(summary: string): MarkdownBlock[] {
+  const blocks: MarkdownBlock[] = [];
+  let paragraph: string[] = [];
+  let list: string[] = [];
+  let item: string[] = [];
+
+  const flushParagraph = () => {
+    if (paragraph.length > 0) {
+      blocks.push({ kind: "paragraph", text: paragraph.join(" ") });
+      paragraph = [];
+    }
+  };
+  const flushItem = () => {
+    if (item.length > 0) {
+      list.push(item.join(" "));
+      item = [];
+    }
+  };
   const flushList = () => {
-    if (listItems.length > 0) {
-      blocks.push(
-        <ul key={`list-${listKey}`} className="space-y-1.5 text-sm text-slate-700 dark:text-slate-400 list-none pl-0 mt-2">
-          {listItems}
-        </ul>
-      );
-      listItems = [];
-      listKey += 1;
+    flushItem();
+    if (list.length > 0) {
+      blocks.push({ kind: "list", items: list });
+      list = [];
     }
   };
 
-  lines.forEach((rawLine, index) => {
+  for (const rawLine of summary.split("\n")) {
     const line = rawLine.trim();
     if (!line) {
+      flushParagraph();
       flushList();
-      return;
+      continue;
     }
 
-    if (line.startsWith("- ")) {
-      listItems.push(<li key={`item-${index}`}>{renderInlineMarkdown(line.slice(2), pmids)}</li>);
-      return;
+    if (BULLET_PATTERN.test(line)) {
+      flushParagraph();
+      flushItem();
+      item.push(line.replace(BULLET_PATTERN, "").trim());
+      continue;
     }
 
-    flushList();
-    const headingMatch = line.match(/^\*\*(.+?)\*\*:?\s*$/);
-    if (headingMatch) {
-      blocks.push(
-        <h4 key={`heading-${index}`} className="text-sm font-semibold text-slate-900 dark:text-slate-400 mt-4 mb-1">
-          {headingMatch[1]}
+    const heading = headingText(line);
+    if (heading) {
+      flushParagraph();
+      flushList();
+      blocks.push({ kind: "heading", text: heading });
+      continue;
+    }
+
+    if (item.length > 0) {
+      item.push(line);
+      continue;
+    }
+
+    paragraph.push(line);
+  }
+
+  flushParagraph();
+  flushList();
+  return blocks;
+}
+
+/**
+ * Minimal block-level markdown renderer for the LLM explanation:
+ * supports `#`/`**heading**` headings, `- bullet` lists, and paragraphs.
+ * PMID citations are rendered as numbered links to PubMed.
+ */
+export function renderSummaryMarkdown(summary: string): ReactNode {
+  const pmids: PmidRegistry = new Map();
+  const blocks = parseBlocks(summary).map((block, index) => {
+    if (block.kind === "heading") {
+      return (
+        <h4 key={`heading-${index}`} className="text-sm font-semibold text-slate-900 dark:text-slate-400 mt-4 mb-1 first:mt-0">
+          {block.text}
         </h4>
       );
-      return;
     }
 
-    blocks.push(
-      <p key={`paragraph-${index}`} className="text-sm text-slate-700 leading-relaxed">
-        {renderInlineMarkdown(line, pmids)}
+    if (block.kind === "list") {
+      return (
+        <ul key={`list-${index}`} className="space-y-1.5 list-disc pl-5 marker:text-slate-400 dark:marker:text-slate-500">
+          {block.items.map((item, itemIndex) => (
+            <li key={`item-${itemIndex}`} className="pl-0.5">
+              {renderInlineMarkdown(item, pmids)}
+            </li>
+          ))}
+        </ul>
+      );
+    }
+
+    return (
+      <p key={`paragraph-${index}`} className="leading-relaxed">
+        {renderInlineMarkdown(block.text, pmids)}
       </p>
     );
   });
 
-  flushList();
   return <div className="text-sm text-slate-700 dark:text-slate-400 leading-relaxed space-y-2">{blocks}</div>;
 }

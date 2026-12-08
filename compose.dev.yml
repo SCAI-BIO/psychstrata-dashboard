@@ -9,6 +9,7 @@ services:
       BACKEND_BASIC_AUTH_USERNAME: ${BACKEND_BASIC_AUTH_USERNAME:-}
       BACKEND_BASIC_AUTH_PASSWORD: ${BACKEND_BASIC_AUTH_PASSWORD:-}
       BACKEND_DATABASE_URL: ${BACKEND_DATABASE_URL:-sqlite:///./db.sqlite3}
+      LLM_PROVIDER_KEY: ${LLM_PROVIDER_KEY:-}
     volumes:
       - ./backend:/app
       - backend_venv:/app/.venv

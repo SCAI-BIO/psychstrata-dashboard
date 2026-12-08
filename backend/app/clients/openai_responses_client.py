@@ -1,7 +1,15 @@
 from .llm_client import LLMClient
 
 
-class OpenAIClient(LLMClient):
+class OpenAIResponsesClient(LLMClient):
+    """OpenAI's own `/responses` endpoint.
+
+    It is a different protocol from the chat completions API that
+    OpenAICompatibleClient speaks: the request carries an `input` message list
+    with `input_text` parts and `max_output_tokens`, the answer comes back under
+    `output`, and truncation is reported by a top-level `status` instead of a
+    `finish_reason`.
+    """
     def _build_payload(self, prompt: str) -> dict:
         return {
             "model": self.model,

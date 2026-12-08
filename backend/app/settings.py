@@ -22,8 +22,8 @@ class BackendSettings(BaseModel):
     model_artifact_path: str | None = None
     features_config_path: str | None = None
     genetics_config_path: str | None = None
-    llm_client_url: str = "https://fhgenie.fraunhofer.de/v1"
-    llm_client_model: str = "deepseek-ai/DeepSeek-V4.1-Flash"
+    llm_client_url: str = "https://api.blablador.fz-juelich.de/v1"
+    llm_client_model: str = "alias-fast"
     llm_client_secret: str | None = None
 
     @field_validator(
